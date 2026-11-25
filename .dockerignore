@@ -1,0 +1,16 @@
+.env
+.env.*
+.git
+.dvc
+.dvc-storage
+.venv
+**/__pycache__
+**/*.pyc
+**/*.egg-info
+**/.ipynb_checkpoints
+data
+tests
+*.ipynb
+build
+dist
+.DS_Store

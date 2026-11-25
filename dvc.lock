@@ -1,0 +1,82 @@
+schema: '2.0'
+stages:
+  chunk_baseline:
+    cmd: python -m simple_agent chunk --chunk-size 512 --chunk-overlap 0 
+      --tokenizer-revision 1d8ad4ca9b3dd8059ad90a75d4983776a23d44af --output 
+      data/preprocessed/chunks-baseline.json
+    deps:
+    - path: data/corpus.jsonl
+      hash: md5
+      md5: c13eacb65bb62f88348e79d8599e7c18
+      size: 11846187
+    - path: data/sources.json
+      hash: md5
+      md5: 46e5edf39715f2c83b31f17f59c74154
+      size: 2235
+    - path: src/simple_agent/chunking.py
+      hash: md5
+      md5: 2d8e56d1796602a220d2a56cec8d4364
+      size: 3412
+    - path: src/simple_agent/cli.py
+      hash: md5
+      md5: dae859fc2482995bfa3e787f1377ec8f
+      size: 5350
+    - path: src/simple_agent/config.py
+      hash: md5
+      md5: c9a80eec13b4195bf38f71db90e7220a
+      size: 1602
+    - path: uv.lock
+      hash: md5
+      md5: dd2fdbf1c0e80999792934ea24b039e1
+      size: 859509
+    params:
+      params.yaml:
+        preprocessing.baseline_overlap: 0
+        preprocessing.chunk_size: 512
+        preprocessing.tokenizer_revision: 
+          1d8ad4ca9b3dd8059ad90a75d4983776a23d44af
+    outs:
+    - path: data/preprocessed/chunks-baseline.json
+      hash: md5
+      md5: db220d25d5da096baa046ad43d874a05
+      size: 27453777
+  chunk_overlap:
+    cmd: python -m simple_agent chunk --chunk-size 512 --chunk-overlap 64 
+      --tokenizer-revision 1d8ad4ca9b3dd8059ad90a75d4983776a23d44af --output 
+      data/preprocessed/chunks-overlap.json
+    deps:
+    - path: data/corpus.jsonl
+      hash: md5
+      md5: c13eacb65bb62f88348e79d8599e7c18
+      size: 11846187
+    - path: data/sources.json
+      hash: md5
+      md5: 46e5edf39715f2c83b31f17f59c74154
+      size: 2235
+    - path: src/simple_agent/chunking.py
+      hash: md5
+      md5: 2d8e56d1796602a220d2a56cec8d4364
+      size: 3412
+    - path: src/simple_agent/cli.py
+      hash: md5
+      md5: dae859fc2482995bfa3e787f1377ec8f
+      size: 5350
+    - path: src/simple_agent/config.py
+      hash: md5
+      md5: c9a80eec13b4195bf38f71db90e7220a
+      size: 1602
+    - path: uv.lock
+      hash: md5
+      md5: dd2fdbf1c0e80999792934ea24b039e1
+      size: 859509
+    params:
+      params.yaml:
+        preprocessing.chunk_size: 512
+        preprocessing.overlap_variant: 64
+        preprocessing.tokenizer_revision: 
+          1d8ad4ca9b3dd8059ad90a75d4983776a23d44af
+    outs:
+    - path: data/preprocessed/chunks-overlap.json
+      hash: md5
+      md5: 1113ae4d34f7bf01544674291d19757a
+      size: 27895402

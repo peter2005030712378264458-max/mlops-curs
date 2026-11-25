@@ -1,0 +1,49 @@
+name: simple-agent
+
+services:
+  qdrant:
+    image: qdrant/qdrant:v1.19.1
+    restart: unless-stopped
+    environment:
+      QDRANT__SERVICE__API_KEY: ${QDRANT_API_KEY:-}
+    ports:
+      - "127.0.0.1:${QDRANT_PORT:-6333}:6333"
+    volumes:
+      - qdrant_data:/qdrant/storage
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/6333"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+    networks:
+      - rag
+
+  api:
+    build: .
+    image: simple-rag-agent:local
+    container_name: simple-agent-api
+    init: true
+    restart: unless-stopped
+    depends_on:
+      qdrant:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      QDRANT_URL: http://qdrant:6333
+      QWEN_API_URL: ${DOCKER_QWEN_API_URL:-${QWEN_API_URL}}
+    ports:
+      - "127.0.0.1:${API_PORT:-8001}:8001"
+    networks:
+      - rag
+
+networks:
+  rag:
+    name: simple-agent-network
+    external: true
+
+volumes:
+  qdrant_data:
+    name: ${QDRANT_STORAGE_VOLUME:-qdrant_storage}
+    external: true

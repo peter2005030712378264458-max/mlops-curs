@@ -1,0 +1,5 @@
+outs:
+- md5: c13eacb65bb62f88348e79d8599e7c18
+  size: 11846187
+  hash: md5
+  path: corpus.jsonl

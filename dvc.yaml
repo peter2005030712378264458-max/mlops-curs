@@ -1,0 +1,41 @@
+stages:
+  chunk_baseline:
+    cmd: >-
+      python -m simple_agent chunk
+      --chunk-size ${preprocessing.chunk_size}
+      --chunk-overlap ${preprocessing.baseline_overlap}
+      --tokenizer-revision ${preprocessing.tokenizer_revision}
+      --output data/preprocessed/chunks-baseline.json
+    deps:
+      - data/corpus.jsonl
+      - data/sources.json
+      - src/simple_agent/chunking.py
+      - src/simple_agent/cli.py
+      - src/simple_agent/config.py
+      - uv.lock
+    params:
+      - preprocessing.chunk_size
+      - preprocessing.baseline_overlap
+      - preprocessing.tokenizer_revision
+    outs:
+      - data/preprocessed/chunks-baseline.json
+  chunk_overlap:
+    cmd: >-
+      python -m simple_agent chunk
+      --chunk-size ${preprocessing.chunk_size}
+      --chunk-overlap ${preprocessing.overlap_variant}
+      --tokenizer-revision ${preprocessing.tokenizer_revision}
+      --output data/preprocessed/chunks-overlap.json
+    deps:
+      - data/corpus.jsonl
+      - data/sources.json
+      - src/simple_agent/chunking.py
+      - src/simple_agent/cli.py
+      - src/simple_agent/config.py
+      - uv.lock
+    params:
+      - preprocessing.chunk_size
+      - preprocessing.overlap_variant
+      - preprocessing.tokenizer_revision
+    outs:
+      - data/preprocessed/chunks-overlap.json

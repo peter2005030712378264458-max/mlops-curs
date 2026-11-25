@@ -1,0 +1,83 @@
+[
+ {
+  "slug": "TK-RF",
+  "name": "Трудовой кодекс РФ",
+  "edition": "ред. от 25.05.2026",
+  "downloaded": "2026-09-19",
+  "code": "tk",
+  "group": "in_domain",
+  "articles": 540
+ },
+ {
+  "slug": "GK-RF-chast-1",
+  "name": "Гражданский кодекс РФ (часть первая)",
+  "edition": "ред. от 10.06.2026",
+  "downloaded": "2026-09-19",
+  "code": "gk",
+  "group": "in_domain",
+  "articles": 591
+ },
+ {
+  "slug": "GK-RF-chast-2",
+  "name": "Гражданский кодекс РФ (часть вторая)",
+  "edition": "ред. от 24.06.2025, с изм. от 09.06.2026",
+  "downloaded": "2026-09-19",
+  "code": "gk",
+  "group": "in_domain",
+  "articles": 683
+ },
+ {
+  "slug": "GK-RF-chast-3",
+  "name": "Гражданский кодекс РФ (часть третья)",
+  "edition": "ред. от 08.08.2024",
+  "downloaded": "2026-09-19",
+  "code": "gk",
+  "group": "in_domain",
+  "articles": 123
+ },
+ {
+  "slug": "GK-RF-chast-4",
+  "name": "Гражданский кодекс РФ (часть четвертая)",
+  "edition": "ред. от 23.07.2025",
+  "downloaded": "2026-09-19",
+  "code": "gk",
+  "group": "in_domain",
+  "articles": 334
+ },
+ {
+  "slug": "ZHK-RF",
+  "name": "Жилищный кодекс РФ",
+  "edition": "ред. от 04.08.2026",
+  "downloaded": "2026-09-19",
+  "code": "zhk",
+  "group": "in_domain",
+  "articles": 243
+ },
+ {
+  "slug": "KOAP-RF",
+  "name": "Кодекс РФ об административных правонарушениях",
+  "edition": "ред. от 26.07.2026",
+  "downloaded": "2026-09-19",
+  "code": "koap",
+  "group": "in_domain",
+  "articles": 1124
+ },
+ {
+  "slug": "SK-RF",
+  "name": "Семейный кодекс РФ",
+  "edition": "ред. от 23.03.2026, с изм. от 15.05.2026",
+  "downloaded": "2026-09-19",
+  "code": "sk",
+  "group": "ood",
+  "articles": 175
+ },
+ {
+  "slug": "ZZPP",
+  "name": "Закон РФ «О защите прав потребителей»",
+  "edition": "ред. от 28.12.2025, с изм. от 17.02.2026",
+  "downloaded": "2026-09-19",
+  "code": "zozpp",
+  "group": "ood",
+  "articles": 55
+ }
+]

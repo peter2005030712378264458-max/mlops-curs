@@ -1,0 +1,5 @@
+preprocessing:
+  tokenizer_revision: 1d8ad4ca9b3dd8059ad90a75d4983776a23d44af
+  chunk_size: 512
+  baseline_overlap: 0
+  overlap_variant: 64

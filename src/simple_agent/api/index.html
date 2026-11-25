@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Вопрос по документам</title>
+  <style>
+    :root { color-scheme: light; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #172b40; background: #f3f6fa; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { max-width: 900px; margin: 64px auto; padding: 0 20px; }
+    .eyebrow { color: #436b92; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+    h1 { margin: 12px 0; font-size: clamp(28px, 5vw, 40px); letter-spacing: -.035em; }
+    .intro { color: #5c6e80; line-height: 1.6; margin-bottom: 28px; }
+    form, .answer-card { background: white; border: 1px solid #dce4ed; border-radius: 16px; padding: 24px; box-shadow: 0 6px 24px #172b4005; }
+    label { display: block; font-weight: 600; margin-bottom: 12px; }
+    textarea { display: block; width: 100%; min-height: 130px; padding: 14px; border: 1px solid #c9d5e2; border-radius: 10px; font: inherit; line-height: 1.6; resize: vertical; }
+    textarea:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px solid #a4c8f3; outline-offset: 3px; }
+    .actions { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; margin-top: 16px; }
+    button { border: 0; border-radius: 9px; background: #215ec7; color: white; padding: 12px 20px; font: inherit; font-weight: 600; cursor: pointer; }
+    button:hover { background: #194da7; }
+    button:disabled { opacity: .6; cursor: wait; }
+    #status { color: #5c6e80; font-size: 14px; }
+    #error { color: #a62121; line-height: 1.6; }
+    .answer-card { margin-top: 24px; }
+    #answer { line-height: 1.8; overflow-wrap: anywhere; }
+    #answer > :first-child { margin-top: 0; }
+    #answer h1 { font-size: 28px; }
+    #answer h2 { font-size: 22px; }
+    #answer h3 { font-size: 18px; }
+    #answer li { margin: 8px 0; }
+    #answer a { color: #215ec7; }
+    #answer blockquote { margin-left: 0; padding-left: 18px; border-left: 3px solid #bed0e5; color: #52677c; }
+    #answer pre { overflow-x: auto; background: #f3f6fa; padding: 16px; border-radius: 8px; }
+    #answer code { font-size: .9em; }
+    .sources { border-top: 1px solid #e2e8f0; margin-top: 28px; padding-top: 16px; }
+    details { border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 16px; margin: 10px 0; }
+    summary { cursor: pointer; font-weight: 600; }
+    .source-meta { font-size: 13px; color: #5c6e80; }
+    .source-text { white-space: pre-wrap; font-size: 14px; }
+    .note { color: #687b8d; font-size: 13px; line-height: 1.6; margin: 18px 0; }
+    [hidden] { display: none !important; }
+    @media (max-width: 600px) { main { margin: 30px auto; } form, .answer-card { padding: 18px; } }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="eyebrow">База правовых документов</div>
+    <h1>Спросите по документам</h1>
+    <p class="intro">Задайте вопрос и получите ответ с опорой на найденные статьи и ссылки на источники.</p>
+    <form id="question-form">
+      <label for="question">Ваш вопрос</label>
+      <textarea id="question" name="question" maxlength="4000" required placeholder="Какие основные обязанности есть у работодателя?"></textarea>
+      <div class="actions">
+        <button id="submit" type="submit">Получить ответ</button>
+        <span id="status" role="status" aria-live="polite"></span>
+      </div>
+      <p id="error" role="alert" hidden></p>
+    </form>
+    <section id="result" class="answer-card" aria-label="Ответ по документам" hidden>
+      <div id="answer"></div>
+    </section>
+    <p class="note">Ответ основан на документах из базы. Проверяйте редакции и применимость норм к вашей ситуации.</p>
+  </main>
+  <script>
+    const form = document.getElementById('question-form');
+    const question = document.getElementById('question');
+    const button = document.getElementById('submit');
+    const status = document.getElementById('status');
+    const error = document.getElementById('error');
+    const result = document.getElementById('result');
+    const answer = document.getElementById('answer');
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const text = question.value.trim();
+      if (!text || button.disabled) return;
+      button.disabled = true;
+      error.hidden = true;
+      result.hidden = true;
+      status.textContent = 'Ищем документы и готовим ответ…';
+      form.setAttribute('aria-busy', 'true');
+      try {
+        const response = await fetch('/answer/html', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question: text }),
+        });
+        if (!response.ok) {
+          const data = await response.json();
+          throw new Error(typeof data.detail === 'string' ? data.detail : 'Не удалось обработать вопрос. Проверьте введённый текст.');
+        }
+        // Сервер преобразует Markdown с отключённым HTML и экранирует источники.
+        answer.innerHTML = await response.text();
+        result.hidden = false;
+        status.textContent = 'Ответ готов';
+      } catch (cause) {
+        error.textContent = cause instanceof TypeError ? 'Не удалось связаться с приложением. Проверьте соединение.' : cause.message;
+        error.hidden = false;
+        status.textContent = '';
+      } finally {
+        button.disabled = false;
+        form.removeAttribute('aria-busy');
+      }
+    });
+  </script>
+</body>
+</html>

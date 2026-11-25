@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "simple-rag-agent"
+version = "0.1.0"
+description = "Подготовка юридического корпуса и векторный поиск в Qdrant"
+requires-python = ">=3.11"
+dependencies = [
+    "python-dotenv>=1.0",
+    "qdrant-client>=1.14,<2",
+    "tqdm>=4.66",
+    "transformers>=4.45,<6",
+    "langchain-core>=0.3,<2",
+    "langchain-text-splitters>=0.3,<2",
+    "langchain-openai>=0.3,<2",
+    "fastapi>=0.115,<1",
+    "uvicorn>=0.30,<1",
+    "pydantic>=2,<3",
+    "markdown-it-py>=3,<5",
+]
+
+[project.scripts]
+simple-agent = "simple_agent.cli:main"
+
+[dependency-groups]
+data = ["dvc>=3,<4"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"simple_agent.api" = ["*.html"]
