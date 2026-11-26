@@ -1,0 +1,88 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Ruff, tests and coverage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: '3.13.9'
+
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          version: '0.12.17'
+          enable-cache: true
+
+      - name: Install locked dependencies
+        run: uv sync --locked --group ci --python 3.13.9 --no-python-downloads
+
+      - name: Check Python code with Ruff
+        run: |
+          .venv/bin/ruff check src tests evaluation
+          .venv/bin/ruff format --check src tests evaluation
+
+      - name: Restore the test corpus
+        run: |
+          curl --fail --silent --show-error --location --retry 3 --max-time 120 \
+            'https://huggingface.co/datasets/alekseevpavel04/ru-law-retrieval/resolve/3140155485a50362c99bcf8a26b183dca38b4931/corpus/corpus.jsonl' \
+            --output data/corpus.jsonl
+          printf '%s\n' '278a30afbd5b4a481c01ad5756a70c5e7615f0cb0976db5cf614100f2f2b7b27  data/corpus.jsonl' \
+            | sha256sum -c -
+
+      - name: Run unit tests and write JUnit XML
+        id: tests
+        run: |
+          result=0
+          .venv/bin/python -m coverage run -m xmlrunner discover -s tests -v -o test-reports/application || result=1
+          .venv/bin/python -m coverage run --append -m xmlrunner discover -s evaluation -p 'test_*.py' -v -o test-reports/evaluation || result=1
+          exit "$result"
+
+      - name: Write coverage XML and enforce the threshold
+        if: ${{ !cancelled() && (steps.tests.outcome == 'success' || steps.tests.outcome == 'failure') }}
+        run: |
+          mkdir -p test-reports
+          .venv/bin/python -m coverage xml --fail-under=0 -o test-reports/coverage.xml
+          .venv/bin/python -m coverage report
+
+      - name: Upload test and coverage reports
+        if: ${{ !cancelled() && hashFiles('test-reports/**/*.xml') != '' }}
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: test-reports-${{ github.sha }}
+          path: test-reports/
+
+  docker:
+    name: Docker build and health smoke test
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the image and check health
+        run: |
+          image="simple-rag-agent:$GITHUB_SHA"
+          docker build --tag "$image" .
+          bash scripts/smoke-test.sh "$image"

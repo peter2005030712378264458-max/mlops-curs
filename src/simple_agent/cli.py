@@ -38,14 +38,22 @@ def main() -> None:
     answer = commands.add_parser("answer", help="Ответ DeepSeek по документам Qwen 4096 / cosine")
     answer.add_argument("query")
     answer.add_argument("--top-k", type=positive_int, default=5)
-    answer.add_argument("--min-score", type=float, help="Минимальное cosine-сходство (необязательно)")
+    answer.add_argument(
+        "--min-score", type=float, help="Минимальное cosine-сходство (необязательно)"
+    )
 
     args = parser.parse_args()
     settings = load_settings(args.project_dir)
     chunks_path = settings.data_dir / "chunks.json"
 
     if args.command in ("chunk", "slugs", "upload"):
-        from simple_agent.chunking import build_chunks, create_splitter, load_chunks, save_chunks, source_slugs
+        from simple_agent.chunking import (
+            build_chunks,
+            create_splitter,
+            load_chunks,
+            save_chunks,
+            source_slugs,
+        )
 
     if args.command == "chunk":
         if not 0 <= args.chunk_overlap < args.chunk_size:
@@ -103,7 +111,9 @@ def main() -> None:
             )
             print(f"Загружено новых чанков: {uploaded}")
             if client.collection_exists(collection):
-                print("Точек в коллекции:", client.count(collection_name=collection, exact=True).count)
+                print(
+                    "Точек в коллекции:", client.count(collection_name=collection, exact=True).count
+                )
             return
 
         from simple_agent.search import print_results, search_chunks

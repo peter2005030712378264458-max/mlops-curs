@@ -26,7 +26,9 @@ class StorageTests(unittest.TestCase):
         self.embeddings = Mock()
         self.embeddings.embed_documents.side_effect = lambda texts: [[1.0, 0.0] for _ in texts]
         self.factory = Mock(return_value=self.embeddings)
-        self.progress = patch("simple_agent.storage.tqdm", side_effect=lambda items, **kwargs: items)
+        self.progress = patch(
+            "simple_agent.storage.tqdm", side_effect=lambda items, **kwargs: items
+        )
         self.progress.start()
 
     def tearDown(self):
@@ -72,21 +74,38 @@ class StorageTests(unittest.TestCase):
         self.assertEqual(search_chunks(client, "qwen", embeddings, "вопрос", 5), expected)
         embeddings.embed_query.assert_called_once_with("вопрос")
         client.query_points.assert_called_once_with(
-            collection_name="qwen", query=[0.5, 0.5], limit=5, with_payload=True,
+            collection_name="qwen",
+            query=[0.5, 0.5],
+            limit=5,
+            with_payload=True,
         )
 
     def test_each_collection_checks_its_own_ids(self):
         chunks = [chunk("общий текст")]
         for collection in ("qwen", "qwen-secondary"):
             with self.subTest(collection=collection):
-                self.assertEqual(upload_chunks(
-                    self.client, collection, chunks, self.factory, batch_size=2,
-                ), 1)
+                self.assertEqual(
+                    upload_chunks(
+                        self.client,
+                        collection,
+                        chunks,
+                        self.factory,
+                        batch_size=2,
+                    ),
+                    1,
+                )
                 self.factory.reset_mock()
                 self.embeddings.reset_mock()
-                self.assertEqual(upload_chunks(
-                    self.client, collection, chunks, self.factory, batch_size=2,
-                ), 0)
+                self.assertEqual(
+                    upload_chunks(
+                        self.client,
+                        collection,
+                        chunks,
+                        self.factory,
+                        batch_size=2,
+                    ),
+                    0,
+                )
                 self.factory.assert_not_called()
                 self.embeddings.embed_documents.assert_not_called()
 

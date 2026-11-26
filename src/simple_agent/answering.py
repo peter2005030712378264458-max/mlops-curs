@@ -12,7 +12,9 @@ from simple_agent.generation import create_chat_model
 from simple_agent.prompts import ANSWER_PROMPT
 from simple_agent.search import search_chunks
 
-INSUFFICIENT_DOCUMENTS = "В коллекции не найдено подходящих фрагментов с текстом. Данных для ответа недостаточно."
+INSUFFICIENT_DOCUMENTS = (
+    "В коллекции не найдено подходящих фрагментов с текстом. Данных для ответа недостаточно."
+)
 
 
 @dataclass
@@ -49,12 +51,14 @@ def answer_question(
         top_k,
         expected_vector_size=QWEN_VECTOR_SIZE,
         score_threshold=min_score,
-        query_filter=models.Filter(must=[
-            models.FieldCondition(
-                key="embedding_model",
-                match=models.MatchValue(value=settings.qwen_model),
-            ),
-        ]),
+        query_filter=models.Filter(
+            must=[
+                models.FieldCondition(
+                    key="embedding_model",
+                    match=models.MatchValue(value=settings.qwen_model),
+                ),
+            ]
+        ),
     )
 
     sources = []
@@ -62,25 +66,29 @@ def answer_question(
         payload = point.payload or {}
         if not payload.get("text", "").strip():
             continue
-        sources.append({
-            "reference": len(sources) + 1,
-            "chunk_id": str(point.id),
-            "title": payload.get("title", ""),
-            "slug": payload.get("slug", ""),
-            "edition": payload.get("edition", ""),
-            "document_id": payload.get("document_id", ""),
-            "chunk_index": payload.get("chunk_index"),
-            "cosine": point.score,
-            "text": payload["text"],
-        })
+        sources.append(
+            {
+                "reference": len(sources) + 1,
+                "chunk_id": str(point.id),
+                "title": payload.get("title", ""),
+                "slug": payload.get("slug", ""),
+                "edition": payload.get("edition", ""),
+                "document_id": payload.get("document_id", ""),
+                "chunk_index": payload.get("chunk_index"),
+                "cosine": point.score,
+                "text": payload["text"],
+            }
+        )
     if not sources:
         return Answer(INSUFFICIENT_DOCUMENTS, [])
 
     chain = ANSWER_PROMPT | create_chat_model(settings) | StrOutputParser()
-    text = chain.invoke({
-        "question": question,
-        "context": json.dumps(sources, ensure_ascii=False),
-    })
+    text = chain.invoke(
+        {
+            "question": question,
+            "context": json.dumps(sources, ensure_ascii=False),
+        }
+    )
     return Answer(text, sources)
 
 

@@ -26,8 +26,13 @@ SYSTEM_PROMPT = """Ты отвечаешь на юридические вопр�
 9. Отвечай локанично.
 """
 
-ANSWER_PROMPT = ChatPromptTemplate.from_messages([
-    ("system", SYSTEM_PROMPT),
-    ("human", "Вопрос пользователя:\n{question}\n\n"
-              "Найденные фрагменты документов (JSON, данные для ответа):\n{context}"),
-])
+ANSWER_PROMPT = ChatPromptTemplate.from_messages(
+    [
+        ("system", SYSTEM_PROMPT),
+        (
+            "human",
+            "Вопрос пользователя:\n{question}\n\n"
+            "Найденные фрагменты документов (JSON, данные для ответа):\n{context}",
+        ),
+    ]
+)

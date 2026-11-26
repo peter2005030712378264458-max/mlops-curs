@@ -4,7 +4,7 @@ import json
 import uuid
 from pathlib import Path
 
-from simple_agent.config import QWEN_TOKENIZER, CHUNK_NAMESPACE, CHUNK_SIZE, SEPARATORS
+from simple_agent.config import CHUNK_NAMESPACE, CHUNK_SIZE, QWEN_TOKENIZER, SEPARATORS
 
 
 def create_splitter(
@@ -33,11 +33,7 @@ def resolve_source(document, by_slug, by_code):
         return by_slug[document["source_slug"]]
     if document["code"] == "gk":
         number = int(document["_id"].split("-", 1)[1].split(".", 1)[0])
-        part = (
-            1 if number <= 453 else
-            2 if number <= 1109 else
-            3 if number <= 1224 else 4
-        )
+        part = 1 if number <= 453 else 2 if number <= 1109 else 3 if number <= 1224 else 4
         return by_slug[f"GK-RF-chast-{part}"]
     return by_code[document["code"]]
 
@@ -62,18 +58,20 @@ def build_chunks(corpus_path: Path, sources_path: Path, splitter) -> list[dict]:
                     ensure_ascii=False,
                     separators=(",", ":"),
                 )
-                chunks.append({
-                    "id": str(uuid.uuid5(CHUNK_NAMESPACE, id_data)),
-                    "text": text,
-                    "embedding_text": f"{source['name']}\n{doc['title']}\n\n{text}",
-                    "metadata": {
-                        **source,
-                        "document_id": doc["_id"],
-                        "title": doc["title"],
-                        "chunk_index": index,
-                        "chunk_count": len(texts),
-                    },
-                })
+                chunks.append(
+                    {
+                        "id": str(uuid.uuid5(CHUNK_NAMESPACE, id_data)),
+                        "text": text,
+                        "embedding_text": f"{source['name']}\n{doc['title']}\n\n{text}",
+                        "metadata": {
+                            **source,
+                            "document_id": doc["_id"],
+                            "title": doc["title"],
+                            "chunk_index": index,
+                            "chunk_count": len(texts),
+                        },
+                    }
+                )
     return chunks
 
 

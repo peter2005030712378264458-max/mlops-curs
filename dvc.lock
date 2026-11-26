@@ -15,20 +15,20 @@ stages:
       size: 2235
     - path: src/simple_agent/chunking.py
       hash: md5
-      md5: 2d8e56d1796602a220d2a56cec8d4364
-      size: 3412
+      md5: 1408b8f6f7116a81174c4548cb8deb15
+      size: 3446
     - path: src/simple_agent/cli.py
       hash: md5
-      md5: dae859fc2482995bfa3e787f1377ec8f
-      size: 5350
+      md5: 4011c005746d2f6b615da760572b3b55
+      size: 5475
     - path: src/simple_agent/config.py
       hash: md5
       md5: c9a80eec13b4195bf38f71db90e7220a
       size: 1602
     - path: uv.lock
       hash: md5
-      md5: dd2fdbf1c0e80999792934ea24b039e1
-      size: 859509
+      md5: 5b21d86d651d32c890da496431a983ea
+      size: 944992
     params:
       params.yaml:
         preprocessing.baseline_overlap: 0
@@ -55,20 +55,20 @@ stages:
       size: 2235
     - path: src/simple_agent/chunking.py
       hash: md5
-      md5: 2d8e56d1796602a220d2a56cec8d4364
-      size: 3412
+      md5: 1408b8f6f7116a81174c4548cb8deb15
+      size: 3446
     - path: src/simple_agent/cli.py
       hash: md5
-      md5: dae859fc2482995bfa3e787f1377ec8f
-      size: 5350
+      md5: 4011c005746d2f6b615da760572b3b55
+      size: 5475
     - path: src/simple_agent/config.py
       hash: md5
       md5: c9a80eec13b4195bf38f71db90e7220a
       size: 1602
     - path: uv.lock
       hash: md5
-      md5: dd2fdbf1c0e80999792934ea24b039e1
-      size: 859509
+      md5: 5b21d86d651d32c890da496431a983ea
+      size: 944992
     params:
       params.yaml:
         preprocessing.chunk_size: 512

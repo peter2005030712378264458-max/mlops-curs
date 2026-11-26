@@ -55,18 +55,25 @@ def read_inventory(client, collection, *, embedding_model=None):
         payload_fields.append("embedding_model")
     while True:
         points, offset = client.scroll(
-            collection_name=collection, limit=256, offset=offset,
-            with_vectors=False, with_payload=payload_fields,
+            collection_name=collection,
+            limit=256,
+            offset=offset,
+            with_vectors=False,
+            with_payload=payload_fields,
         )
         for point in points:
             payload = point.payload or {}
             if not payload.get("document_id"):
-                raise ValueError(f"{collection}: в payload точки {point.id} отсутствует document_id")
+                raise ValueError(
+                    f"{collection}: в payload точки {point.id} отсутствует document_id"
+                )
             if embedding_model is not None and payload.get("embedding_model") != embedding_model:
                 raise ValueError(f"{collection}: модель точки {point.id} не совпадает с QWEN_MODEL")
             text = payload.get("embedding_text")
             if text is None:
-                raise ValueError(f"{collection}: в payload отсутствует embedding_text; нельзя проверить одинаковый корпус")
+                raise ValueError(
+                    f"{collection}: в payload отсутствует embedding_text; нельзя проверить одинаковый корпус"
+                )
             digest = hashlib.sha256(text.encode()).hexdigest()
             inventory[str(point.id)] = (str(payload["document_id"]), digest)
         if offset is None:
@@ -82,7 +89,10 @@ def check_chunk_inventory(variant, collection, inventory):
         raise ValueError(f"Нет {path.relative_to(ROOT)}. Восстанови файлы командой dvc pull.")
     contents = path.read_bytes()
     expected = {
-        chunk["id"]: (chunk["metadata"]["document_id"], hashlib.sha256(chunk["embedding_text"].encode()).hexdigest())
+        chunk["id"]: (
+            chunk["metadata"]["document_id"],
+            hashlib.sha256(chunk["embedding_text"].encode()).hexdigest(),
+        )
         for chunk in json.loads(contents)
     }
     if inventory != expected:
@@ -104,7 +114,9 @@ def api_vectors(url, key, model, questions):
 
 def query_vectors(provider, questions, cache_path, refresh=False):
     if provider == "qwen":
-        url, key, model = (os.getenv(name) for name in ("QWEN_API_URL", "QWEN_API_KEY", "QWEN_MODEL"))
+        url, key, model = (
+            os.getenv(name) for name in ("QWEN_API_URL", "QWEN_API_KEY", "QWEN_MODEL")
+        )
         if not all((url, key, model)):
             raise ValueError("Для Qwen заполни QWEN_API_URL, QWEN_API_KEY, QWEN_MODEL в .env")
     else:
@@ -112,9 +124,17 @@ def query_vectors(provider, questions, cache_path, refresh=False):
         key = os.getenv("EVAL_BGE_API_KEY")
         model = os.getenv("EVAL_BGE_MODEL", "BAAI/bge-m3")
     cache = json.loads(cache_path.read_text()) if cache_path.exists() else {}
-    keys = [hashlib.sha256(json.dumps([provider, url, model, q], ensure_ascii=False).encode()).hexdigest() for q in questions]
+    keys = [
+        hashlib.sha256(
+            json.dumps([provider, url, model, q], ensure_ascii=False).encode()
+        ).hexdigest()
+        for q in questions
+    ]
     missing = [i for i, cache_key in enumerate(keys) if refresh or cache_key not in cache]
-    print(f"{provider}: запросов в кеше {len(questions) - len(missing)}, нужно закодировать {len(missing)}", flush=True)
+    print(
+        f"{provider}: запросов в кеше {len(questions) - len(missing)}, нужно закодировать {len(missing)}",
+        flush=True,
+    )
     if missing:
         texts = [questions[i] for i in missing]
         if provider == "qwen" or url:
@@ -129,7 +149,10 @@ def query_vectors(provider, questions, cache_path, refresh=False):
                 ) from error
             encoder = SentenceTransformer(model)
             vectors = encoder.encode(
-                texts, batch_size=16, normalize_embeddings=True, show_progress_bar=True,
+                texts,
+                batch_size=16,
+                normalize_embeddings=True,
+                show_progress_bar=True,
             ).tolist()
         cache.update({keys[i]: vector for i, vector in zip(missing, vectors)})
         cache_path.parent.mkdir(parents=True, exist_ok=True)
@@ -143,20 +166,30 @@ def evaluate(client, collection, queries, vectors, size, *, query_filter=None):
     rows = []
     for query, vector in zip(queries, vectors):
         if len(vector) != size:
-            raise ValueError(f"{collection}: размер вектора запроса {len(vector)}, коллекция ожидает {size}")
+            raise ValueError(
+                f"{collection}: размер вектора запроса {len(vector)}, коллекция ожидает {size}"
+            )
         points = client.query_points(
-            collection_name=collection, query=vector, limit=10,
+            collection_name=collection,
+            query=vector,
+            limit=10,
             query_filter=query_filter,
             search_params=models.SearchParams(exact=True),
-            with_payload=["document_id"], with_vectors=False,
+            with_payload=["document_id"],
+            with_vectors=False,
         ).points
         ranked = [str((point.payload or {}).get("document_id", "")) for point in points]
         scores = {str(k): metrics(ranked, query["relevant_document_ids"], k) for k in (1, 5, 10)}
-        rows.append({
-            "query_id": query["id"], "question": query["question"], "category": query["category"],
-            "relevant_document_ids": query["relevant_document_ids"],
-            "ranked_document_ids": ranked, "metrics": scores,
-        })
+        rows.append(
+            {
+                "query_id": query["id"],
+                "question": query["question"],
+                "category": query["category"],
+                "relevant_document_ids": query["relevant_document_ids"],
+                "ranked_document_ids": ranked,
+                "metrics": scores,
+            }
+        )
     return rows
 
 
@@ -168,14 +201,22 @@ def main():
     load_dotenv(ROOT / ".env")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--queries", type=Path, default=ROOT / "evaluation/queries.json")
-    parser.add_argument("--qwen-collection", default=os.getenv("QWEN_COLLECTION_NAME", "simple_project_qwen_8B"))
-    parser.add_argument("--bge-collection", default=os.getenv("BGE_COLLECTION_NAME", "simple_agent"))
+    parser.add_argument(
+        "--qwen-collection", default=os.getenv("QWEN_COLLECTION_NAME", "simple_project_qwen_8B")
+    )
+    parser.add_argument(
+        "--bge-collection", default=os.getenv("BGE_COLLECTION_NAME", "simple_agent")
+    )
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--qwen-only", action="store_true", help="Оценить существующую Qwen-коллекцию")
+    mode.add_argument(
+        "--qwen-only", action="store_true", help="Оценить существующую Qwen-коллекцию"
+    )
     mode.add_argument("--qwen-chunking", choices=("both", "baseline", "overlap"))
     parser.add_argument("--baseline-collection", default="coursework_qwen_baseline")
     parser.add_argument("--overlap-collection", default="coursework_qwen_overlap")
-    parser.add_argument("--cache", type=Path, default=ROOT / "evaluation/results/query_vectors.json")
+    parser.add_argument(
+        "--cache", type=Path, default=ROOT / "evaluation/results/query_vectors.json"
+    )
     parser.add_argument("--output", type=Path, default=ROOT / "evaluation/results/report.json")
     parser.add_argument("--allow-different-corpora", action="store_true")
     parser.add_argument("--refresh-query-cache", action="store_true")
@@ -200,8 +241,14 @@ def main():
         collections = {"bge": args.bge_collection, "qwen": args.qwen_collection}
         if args.qwen_collection == args.bge_collection:
             raise ValueError("Для сравнения нужны две разные коллекции")
-    print(f"Вопросов: {len(queries)}. Оценка статей по top-10 чанков; документы в БД только читаются.", flush=True)
-    client = QdrantClient(url=os.getenv("QDRANT_URL", "http://localhost:6333"), api_key=os.getenv("QDRANT_API_KEY") or None)
+    print(
+        f"Вопросов: {len(queries)}. Оценка статей по top-10 чанков; документы в БД только читаются.",
+        flush=True,
+    )
+    client = QdrantClient(
+        url=os.getenv("QDRANT_URL", "http://localhost:6333"),
+        api_key=os.getenv("QDRANT_API_KEY") or None,
+    )
     try:
         inventories = {}
         sizes = {}
@@ -209,20 +256,35 @@ def main():
         if args.qwen_only:
             collection = args.qwen_collection
             if not client.collection_exists(collection):
-                raise ValueError(f"Коллекция {collection} отсутствует в Qdrant. Проверь QWEN_COLLECTION_NAME и QDRANT_URL.")
+                raise ValueError(
+                    f"Коллекция {collection} отсутствует в Qdrant. Проверь QWEN_COLLECTION_NAME и QDRANT_URL."
+                )
             sizes["qwen"] = dense_cosine_size(client, collection)
-            query_filter = models.Filter(must=[models.FieldCondition(
-                key="embedding_model", match=models.MatchValue(value=embedding_model),
-            )])
-            if not client.count(collection_name=collection, count_filter=query_filter, exact=True).count:
-                raise ValueError(f"В коллекции {collection} нет точек с embedding_model={embedding_model}")
+            query_filter = models.Filter(
+                must=[
+                    models.FieldCondition(
+                        key="embedding_model",
+                        match=models.MatchValue(value=embedding_model),
+                    )
+                ]
+            )
+            if not client.count(
+                collection_name=collection, count_filter=query_filter, exact=True
+            ).count:
+                raise ValueError(
+                    f"В коллекции {collection} нет точек с embedding_model={embedding_model}"
+                )
             report = {"comparison": "qwen_only", "embedding_model": embedding_model}
         elif args.qwen_chunking:
             chunk_hashes = {}
             for name, collection in collections.items():
                 if not client.collection_exists(collection):
-                    raise ValueError(f"Нет коллекции {collection}. Укажи коллекцию с загруженным вариантом {name}.")
-                inventories[name] = read_inventory(client, collection, embedding_model=embedding_model)
+                    raise ValueError(
+                        f"Нет коллекции {collection}. Укажи коллекцию с загруженным вариантом {name}."
+                    )
+                inventories[name] = read_inventory(
+                    client, collection, embedding_model=embedding_model
+                )
                 chunk_hashes[name] = check_chunk_inventory(name, collection, inventories[name][1])
             report = {
                 "comparison": "qwen_chunking",
@@ -230,7 +292,9 @@ def main():
                 "chunk_sha256": chunk_hashes,
             }
         else:
-            inventories = {name: read_inventory(client, collection) for name, collection in collections.items()}
+            inventories = {
+                name: read_inventory(client, collection) for name, collection in collections.items()
+            }
             same_corpus = inventories["qwen"][1] == inventories["bge"][1]
             if not same_corpus:
                 message = "Коллекции содержат разные ID чанков или embedding_text. Это сравнение двух индексов, а не только моделей."
@@ -251,7 +315,9 @@ def main():
             present = {document_id for document_id, _ in inventory.values()}
             absent = expected - present
             if absent:
-                raise ValueError(f"{name}: отсутствуют эталонные статьи: {', '.join(sorted(absent))}")
+                raise ValueError(
+                    f"{name}: отсутствуют эталонные статьи: {', '.join(sorted(absent))}"
+                )
         results = {}
         questions = [q["question"] for q in queries]
         embeddings = {}
@@ -259,28 +325,57 @@ def main():
         for name, collection in collections.items():
             provider = "qwen" if args.qwen_chunking else name
             if provider not in embeddings:
-                embeddings[provider] = query_vectors(provider, questions, args.cache, args.refresh_query_cache)
-            results[name] = evaluate(client, collection, queries, embeddings[provider], sizes[name], query_filter=query_filter)
+                embeddings[provider] = query_vectors(
+                    provider, questions, args.cache, args.refresh_query_cache
+                )
+            results[name] = evaluate(
+                client,
+                collection,
+                queries,
+                embeddings[provider],
+                sizes[name],
+                query_filter=query_filter,
+            )
     finally:
         client.close()
 
     print("\nВариант / коллекция                  Hit@1   Hit@5   Recall@5  MRR@10  nDCG@10")
     summary = {}
     for name, rows in results.items():
-        values = [mean_metric(rows, k, metric) for k, metric in ((1, "hit_rate"), (5, "hit_rate"), (5, "recall"), (10, "mrr"), (10, "ndcg"))]
+        values = [
+            mean_metric(rows, k, metric)
+            for k, metric in (
+                (1, "hit_rate"),
+                (5, "hit_rate"),
+                (5, "recall"),
+                (10, "mrr"),
+                (10, "ndcg"),
+            )
+        ]
         summary[name] = dict(zip(("hit@1", "hit@5", "recall@5", "mrr@10", "ndcg@10"), values))
-        print(f"{name + ' / ' + collections[name]:<36}" + " ".join(f"{value:>8.3f}" for value in values))
+        print(
+            f"{name + ' / ' + collections[name]:<36}"
+            + " ".join(f"{value:>8.3f}" for value in values)
+        )
     print("\nRecall@5 по категориям:")
     print(f"{'Категория':<22} {'Вопросов':>8}" + "".join(f" {name:>8}" for name in results))
     for category in sorted({q["category"] for q in queries}):
-        subsets = {name: [row for row in rows if row["category"] == category] for name, rows in results.items()}
+        subsets = {
+            name: [row for row in rows if row["category"] == category]
+            for name, rows in results.items()
+        }
         count = sum(q["category"] == category for q in queries)
-        print(f"{category:<22} {count:>8}" + "".join(f" {mean_metric(rows, 5, 'recall'):>8.3f}" for rows in subsets.values()))
+        print(
+            f"{category:<22} {count:>8}"
+            + "".join(f" {mean_metric(rows, 5, 'recall'):>8.3f}" for rows in subsets.values())
+        )
     report.update(collections=collections, summary=summary, queries=results)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
     print(f"\nПодробный отчёт: {args.output}")
-    print("Чем выше метрики, тем лучше. Статьи размечены вручную; полнота конкретного фрагмента и качество ответа LLM не оцениваются.")
+    print(
+        "Чем выше метрики, тем лучше. Статьи размечены вручную; полнота конкретного фрагмента и качество ответа LLM не оцениваются."
+    )
 
 
 if __name__ == "__main__":

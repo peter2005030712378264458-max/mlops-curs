@@ -14,7 +14,8 @@ class DockerStartupTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             docker = root / "docker"
-            docker.write_text('''#!/usr/bin/env python3
+            docker.write_text(
+                """#!/usr/bin/env python3
 import json, os, sys
 from pathlib import Path
 root = Path(os.environ["DOCKER_STARTUP_TEST_DIR"])
@@ -31,7 +32,9 @@ if args[:2] == ["run", "--rm"]:
     print(json.load(sys.stdin)["volumes"]["qdrant_data"]["name"])
 if args[:2] == ["network", "inspect"]:
     sys.exit(1)
-''', encoding="utf-8")
+""",
+                encoding="utf-8",
+            )
             docker.chmod(0o755)
             env = {
                 **os.environ,
@@ -43,7 +46,9 @@ if args[:2] == ["network", "inspect"]:
             env.pop("TEST_LEGACY_VOLUME", None)
             if legacy_volume is not None:
                 env["TEST_LEGACY_VOLUME"] = legacy_volume
-            result = subprocess.run(["bash", str(script)], cwd=root, env=env, capture_output=True, text=True)
+            result = subprocess.run(
+                ["bash", str(script)], cwd=root, env=env, capture_output=True, text=True
+            )
             calls = [json.loads(line) for line in (root / "calls").read_text().splitlines()]
             return result, calls
 
@@ -53,14 +58,20 @@ if args[:2] == ["network", "inspect"]:
         self.assertIn(["volume", "create", "qdrant_storage"], calls)
         self.assertIn(["network", "create", "simple-agent-network"], calls)
         self.assertIn(["compose", "pull", "qdrant"], calls)
-        self.assertEqual(calls[-1], ["compose", "up", "-d", "--no-build", "--wait", "--wait-timeout", "120"])
+        self.assertEqual(
+            calls[-1], ["compose", "up", "-d", "--no-build", "--wait", "--wait-timeout", "120"]
+        )
         self.assertFalse(any(call[0] == "stop" for call in calls))
 
     def test_old_server_stops_only_after_build_and_with_same_volume(self):
-        result, calls = self.run_script(legacy_volume="existing-data", configured_volume="existing-data")
+        result, calls = self.run_script(
+            legacy_volume="existing-data", configured_volume="existing-data"
+        )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn(["volume", "create", "existing-data"], calls)
-        self.assertLess(calls.index(["compose", "pull", "qdrant"]), calls.index(["stop", "old-qdrant"]))
+        self.assertLess(
+            calls.index(["compose", "pull", "qdrant"]), calls.index(["stop", "old-qdrant"])
+        )
         self.assertFalse(any(call[0] == "rm" for call in calls))
 
     def test_different_volume_does_not_stop_old_server(self):

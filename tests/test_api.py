@@ -17,11 +17,14 @@ class ApiTests(unittest.TestCase):
     def setUp(self):
         self.settings = Settings(
             project_dir=Path.cwd(),
-            qdrant_url="http://qdrant.test", qdrant_api_key="test-key",
+            qdrant_url="http://qdrant.test",
+            qdrant_api_key="test-key",
             qwen_collection="qwen",
-            qwen_url="https://qwen.test/v1", qwen_api_key="test-key",
+            qwen_url="https://qwen.test/v1",
+            qwen_api_key="test-key",
             qwen_model="qwen-8b",
-            deepseek_url="https://router.test/v1", deepseek_api_key="test-key",
+            deepseek_url="https://router.test/v1",
+            deepseek_api_key="test-key",
             deepseek_model="deepseek-test",
         )
         self.backend = Mock()
@@ -37,22 +40,39 @@ class ApiTests(unittest.TestCase):
 
     def test_answer_returns_text_sources_and_passes_parameters(self):
         source = {
-            "reference": 1, "chunk_id": "id-1", "title": "ТК, статья 56",
-            "slug": "TK-RF", "edition": "ред. от 25.05.2026",
-            "document_id": "tk-56", "chunk_index": 0,
-            "cosine": 0.8, "text": "Стороны — работник и работодатель.",
+            "reference": 1,
+            "chunk_id": "id-1",
+            "title": "ТК, статья 56",
+            "slug": "TK-RF",
+            "edition": "ред. от 25.05.2026",
+            "document_id": "tk-56",
+            "chunk_index": 0,
+            "cosine": 0.8,
+            "text": "Стороны — работник и работодатель.",
         }
-        with patch("simple_agent.api.app.answer_question", return_value=Answer(
-            "С работодателем [1].", [source],
-        )) as answer:
-            response = self.http.post("/answer", json={
-                "question": "  С кем заключать договор?  ", "top_k": 3, "min_score": 0.5,
-            })
+        with patch(
+            "simple_agent.api.app.answer_question",
+            return_value=Answer(
+                "С работодателем [1].",
+                [source],
+            ),
+        ) as answer:
+            response = self.http.post(
+                "/answer",
+                json={
+                    "question": "  С кем заключать договор?  ",
+                    "top_k": 3,
+                    "min_score": 0.5,
+                },
+            )
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json(), {"answer": "С работодателем [1].", "sources": [source]})
         answer.assert_called_once_with(
-            settings=self.settings, client=self.backend,
-            question="С кем заключать договор?", top_k=3, min_score=0.5,
+            settings=self.settings,
+            client=self.backend,
+            question="С кем заключать договор?",
+            top_k=3,
+            min_score=0.5,
         )
 
     def test_invalid_requests_do_not_call_models(self):
@@ -70,7 +90,9 @@ class ApiTests(unittest.TestCase):
             answer.assert_not_called()
 
     def test_empty_sources_are_a_valid_answer(self):
-        with patch("simple_agent.api.app.answer_question", return_value=Answer("Данных недостаточно.", [])):
+        with patch(
+            "simple_agent.api.app.answer_question", return_value=Answer("Данных недостаточно.", [])
+        ):
             response = self.http.post("/answer", json={"question": "вопрос"})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["sources"], [])
@@ -83,8 +105,12 @@ class ApiTests(unittest.TestCase):
             (APITimeoutError(request=request), 504),
         ]
         for error, status in cases:
-            with self.subTest(error=type(error).__name__), patch(
-                "simple_agent.api.app.answer_question", side_effect=error,
+            with (
+                self.subTest(error=type(error).__name__),
+                patch(
+                    "simple_agent.api.app.answer_question",
+                    side_effect=error,
+                ),
             ):
                 response = self.http.post("/answer", json={"question": "вопрос"})
                 self.assertEqual(response.status_code, status)
@@ -124,11 +150,17 @@ class ApiTests(unittest.TestCase):
 
     def test_html_answer_renders_markdown_newlines_and_escapes_untrusted_content(self):
         source = {
-            "reference": 1, "chunk_id": "id-1", "title": "<script>alert(1)</script>",
-            "slug": "TK-RF", "edition": "редакция", "document_id": "tk-56",
-            "chunk_index": 0, "cosine": 0.8, "text": '<img src=x onerror="alert(1)">',
+            "reference": 1,
+            "chunk_id": "id-1",
+            "title": "<script>alert(1)</script>",
+            "slug": "TK-RF",
+            "edition": "редакция",
+            "document_id": "tk-56",
+            "chunk_index": 0,
+            "cosine": 0.8,
+            "text": '<img src=x onerror="alert(1)">',
         }
-        text = '**Обязанности**\nПервая строка\nВторая строка\n\n1. Первый пункт\n2. Второй пункт\n\n<script>alert(1)</script>\n\n[ссылка](javascript:alert(1))'
+        text = "**Обязанности**\nПервая строка\nВторая строка\n\n1. Первый пункт\n2. Второй пункт\n\n<script>alert(1)</script>\n\n[ссылка](javascript:alert(1))"
         with patch("simple_agent.api.app.answer_question", return_value=Answer(text, [source])):
             response = self.http.post("/answer/html", json={"question": "Обязанности?"})
         self.assertEqual(response.status_code, 200)

@@ -50,16 +50,24 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @application.get("/ready", tags=["Состояние"])
     def readiness(request: Request):
         current = request.app.state.settings
-        if not all((
-            current.qwen_url, current.qwen_api_key, current.qwen_model,
-            current.deepseek_url, current.deepseek_api_key, current.deepseek_model,
-        )):
+        if not all(
+            (
+                current.qwen_url,
+                current.qwen_api_key,
+                current.qwen_model,
+                current.deepseek_url,
+                current.deepseek_api_key,
+                current.deepseek_model,
+            )
+        ):
             raise HTTPException(503, "Не заполнены настройки Qwen или DeepSeek")
         try:
             validate_qwen_collection(request.app.state.qdrant, current)
         except (ValueError, *UPSTREAM_ERRORS) as error:
             logger.warning("Readiness failed: %s", type(error).__name__)
-            raise HTTPException(503, "Qwen-коллекция недоступна или не настроена как 4096 / Cosine") from error
+            raise HTTPException(
+                503, "Qwen-коллекция недоступна или не настроена как 4096 / Cosine"
+            ) from error
         return {"status": "ready"}
 
     @application.post(
@@ -91,7 +99,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(502, "Не удалось получить данные от внешнего сервиса") from error
         except ValueError as error:
             logger.warning("Answer configuration failed: %s", type(error).__name__)
-            raise HTTPException(503, "Проверь настройки моделей и Qwen-коллекцию 4096 / Cosine") from error
+            raise HTTPException(
+                503, "Проверь настройки моделей и Qwen-коллекцию 4096 / Cosine"
+            ) from error
         return AnswerResponse(answer=result.text, sources=result.sources)
 
     @application.post("/answer/html", response_class=HTMLResponse, include_in_schema=False)

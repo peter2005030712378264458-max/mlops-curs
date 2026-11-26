@@ -19,8 +19,13 @@ def render_answer(result: AnswerResponse) -> str:
         edition = escape(source.edition)
         text = escape(source.text)
         sources.append(
-            f'<details><summary>[{source.reference}] {title}</summary>'
+            f"<details><summary>[{source.reference}] {title}</summary>"
             f'<p class="source-meta">{edition} · Сходство: {source.cosine:.3f}</p>'
             f'<div class="source-text">{text}</div></details>'
         )
-    return content + '<section class="sources"><h2>Найденные источники</h2>' + "".join(sources) + "</section>"
+    return (
+        content
+        + '<section class="sources"><h2>Найденные источники</h2>'
+        + "".join(sources)
+        + "</section>"
+    )

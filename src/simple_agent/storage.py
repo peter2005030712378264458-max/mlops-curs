@@ -26,7 +26,7 @@ def upload_chunks(
     uploaded = 0
 
     for start in tqdm(range(0, len(chunks), batch_size), desc="Проверка и загрузка чанков"):
-        batch = chunks[start:start + batch_size]
+        batch = chunks[start : start + batch_size]
         if collection_exists:
             existing = client.retrieve(
                 collection_name=collection_name,
@@ -48,7 +48,8 @@ def upload_chunks(
             client.create_collection(
                 collection_name=collection_name,
                 vectors_config=models.VectorParams(
-                    size=len(vectors[0]), distance=models.Distance.COSINE,
+                    size=len(vectors[0]),
+                    distance=models.Distance.COSINE,
                 ),
             )
             collection_exists = True

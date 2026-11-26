@@ -18,3 +18,5 @@ data/chunks.json
 /.dvc/config.local
 /.dvc/tmp
 /evaluation/**/results/
+/.coverage
+/test-reports/
