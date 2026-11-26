@@ -1,6 +1,7 @@
-.PHONY: up start stop down logs status build rebuild chunk upload-qwen evaluate evaluate-validation evaluate-test
+.PHONY: up start stop down logs status build rebuild smoke chunk upload-qwen test evaluate evaluate-validation evaluate-test
 
-EVAL_PYTHON ?= .venv/bin/python
+PYTHON ?= .venv/bin/python
+EVAL_PYTHON ?= $(PYTHON)
 EVAL_ARGS ?= --allow-different-corpora
 
 up:
@@ -27,11 +28,18 @@ build:
 rebuild: build
 	docker compose up -d --no-build api
 
+smoke: build
+	bash scripts/smoke-test.sh simple-rag-agent:local
+
 chunk:
 	docker compose run --rm -v "./data:/app/data" api python -m simple_agent chunk
 
 upload-qwen:
 	docker compose run --rm -v "./data:/app/data" api python -m simple_agent upload --provider qwen
+
+test:
+	$(PYTHON) -m unittest discover -s tests -v
+	$(PYTHON) -m unittest discover -s evaluation -p 'test_*.py' -v
 
 evaluate:
 	$(EVAL_PYTHON) evaluation/evaluate.py $(EVAL_ARGS)
